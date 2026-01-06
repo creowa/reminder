@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Reminder - Desktop Notifications</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #4a6cf7;
+            --secondary-color: #f5f7ff;
+            --accent-color: #6c63ff;
+            --text-color: #333;
+            --light-text: #6c757d;
+            --border-color: #eaeaea;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #17a2b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--text-color);
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            color: white;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 1rem 0;
+            flex: 1;
+        }
+
+        .nav-item {
+            margin: 0.25rem 0;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1.5rem;
+            color: var(--text-color);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            background: var(--secondary-color);
+            color: var(--primary-color);
+        }
+
+        .nav-link.active {
+            background: var(--secondary-color);
+            color: var(--primary-color);
+        }
+
+        .nav-link.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--primary-color);
+        }
+
+        .nav-link i {
+            font-size: 1.25rem;
+            margin-right: 1rem;
+            width: 24px;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            background: var(--danger-color);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .top-bar {
+            background: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .search-bar {
+            position: relative;
+            width: 300px;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 0.5rem 2.5rem 0.5rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-bar input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.1);
+        }
+
+        .search-bar i {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--light-text);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .notification-bell {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .notification-bell i {
+            font-size: 1.5rem;
+            color: var(--light-text);
+            transition: color 0.3s ease;
+        }
+
+        .notification-bell:hover i {
+            color: var(--primary-color);
+        }
+
+        .notification-dot {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 10px;
+            height: 10px;
+            background: var(--danger-color);
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        /* Dashboard */
+        .dashboard-header {
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-header h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .dashboard-header p {
+            color: var(--light-text);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon.blue {
+            background: rgba(74, 108, 247, 0.1);
+            color: var(--primary-color);
+        }
+
+        .stat-icon.green {
+            background: rgba(40, 167, 69, 0.1);
+            color: var(--success-color);
+        }
+
+        .stat-icon.yellow {
+            background: rgba(255, 193, 7, 0.1);
+            color: var(--warning-color);
+        }
+
+        .stat-icon.red {
+            background: rgba(220, 53, 69, 0.1);
+            color: var(--danger-color);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            color: var(--light-text);
+            font-size: 0.875rem;
+        }
+
+        /* Upcoming Reminders */
+        .upcoming-reminders {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .reminder-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .reminder-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            background: var(--secondary-color);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .reminder-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .reminder-time {
+            width: 80px;
+            text-align: center;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .reminder-content {
+            flex: 1;
+            margin-left: 1rem;
+        }
+
+        .reminder-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .reminder-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: var(--light-text);
+        }
+
+        .reminder-category {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .category-work {
+            background: rgba(74, 108, 247, 0.1);
+            color: var(--primary-color);
+        }
+
+        .category-meeting {
+            background: rgba(40, 167, 69, 0.1);
+            color: var(--success-color);
+        }
+
+        .category-deadline {
+            background: rgba(255, 193, 7, 0.1);
+            color: var(--warning-color);
+        }
+
+        .category-important {
+            background: rgba(220, 53, 69, 0.1);
+            color: var(--danger-color);
+        }
+
+        /* Quick Add Button */
+        .quick-add-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            color: white;
+            border: none;
+            box-shadow: 0 4px 20px rgba(74, 108, 247, 0.4);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .quick-add-btn:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 6px 30px rgba(74, 108, 247, 0.6);
+        }
+
+        /* Notification Center */
+        .notification-center {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .notification-center.open {
+            right: 0;
+        }
+
+        .notification-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .notification-header h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .close-notifications {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--light-text);
+            cursor: pointer;
+        }
+
+        .notification-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .notification-item {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+            background: var(--secondary-color);
+            transition: all 0.3s ease;
+        }
+
+        .notification-item:hover {
+            transform: translateX(-5px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .notification-item.unread {
+            background: rgba(74, 108, 247, 0.05);
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .notification-time {
+            font-size: 0.75rem;
+            color: var(--light-text);
+            margin-bottom: 0.5rem;
+        }
+
+        .notification-message {
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .notification-details {
+            font-size: 0.875rem;
+            color: var(--light-text);
+        }
+
+        /* Desktop Notification */
+        .desktop-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 350px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 2000;
+        }
+
+        .desktop-notification.show {
+            transform: translateX(0);
+        }
+
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .notification-icon.work {
+            background: rgba(74, 108, 247, 0.1);
+            color: var(--primary-color);
+        }
+
+        .notification-icon.meeting {
+            background: rgba(40, 167, 69, 0.1);
+            color: var(--success-color);
+        }
+
+        .notification-icon.deadline {
+            background: rgba(255, 193, 7, 0.1);
+            color: var(--warning-color);
+        }
+
+        .notification-icon.important {
+            background: rgba(220, 53, 69, 0.1);
+            color: var(--danger-color);
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .notification-desc {
+            font-size: 0.875rem;
+            color: var(--light-text);
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            color: var(--light-text);
+            cursor: pointer;
+            font-size: 1.25rem;
+        }
+
+        /* Modal Styles */
+        .modal-content {
+            border: none;
+            border-radius: 15px;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            color: white;
+            border-radius: 15px 15px 0 0;
+            border: none;
+        }
+
+        .modal-title {
+            font-weight: 600;
+        }
+
+        .btn-close {
+            filter: brightness(0) invert(1);
+        }
+
+        .form-label {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            padding: 0.75rem;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(74, 108, 247, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 500;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(74, 108, 247, 0.3);
+        }
+
+        /* Permission Modal */
+        .permission-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+        }
+
+        .permission-content {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .permission-icon {
+            font-size: 4rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .permission-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .permission-desc {
+            color: var(--light-text);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Mobile Responsive */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-color);
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                z-index: 999;
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .search-bar {
+                width: 200px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .notification-center {
+                width: 100%;
+                right: -100%;
+            }
+
+            .desktop-notification {
+                width: calc(100% - 40px);
+                right: 20px;
+                left: 20px;
+            }
+        }
+
+        /* Animations */
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--light-text);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-color);
+        }
+
+        .empty-state p {
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="bi bi-bell-fill"></i> Work Reminder</h2>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active" data-page="dashboard">
+                        <i class="bi bi-speedometer2"></i>
+                        Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-page="reminders">
+                        <i class="bi bi-calendar-check"></i>
+                        Reminders
+                        <span class="nav-badge" id="reminder-count">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-page="notifications">
+                        <i class="bi bi-bell"></i>
+                        Notifications
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-page="settings">
+                        <i class="bi bi-gear"></i>
+                        Settings
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <button class="mobile-menu-btn" id="mobile-menu-btn">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div class="search-bar">
+                    <input type="text" placeholder="Search reminders...">
+                    <i class="bi bi-search"></i>
+                </div>
+                <div class="user-info">
+                    <div class="notification-bell" id="notification-bell">
+                        <i class="bi bi-bell"></i>
+                        <span class="notification-dot" id="notification-dot" style="display: none;"></span>
+                    </div>
+                    <div class="user-avatar">
+                        <i class="bi bi-person-circle" style="font-size: 2rem; color: var(--primary-color);"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Dashboard Page -->
+                <div id="dashboard-page" class="page-content">
+                    <div class="dashboard-header">
+                        <h1>Welcome back! 👋</h1>
+                        <p>Here's what's happening with your work reminders today</p>
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon blue">
+                                <i class="bi bi-calendar-day"></i>
+                            </div>
+                            <div class="stat-value" id="today-count">0</div>
+                            <div class="stat-label">Today's Reminders</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon green">
+                                <i class="bi bi-check-circle"></i>
+                            </div>
+                            <div class="stat-value" id="completed-count">0</div>
+                            <div class="stat-label">Completed</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon yellow">
+                                <i class="bi bi-clock-history"></i>
+                            </div>
+                            <div class="stat-value" id="pending-count">0</div>
+                            <div class="stat-label">Pending</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon red">
+                                <i class="bi bi-exclamation-triangle"></i>
+                            </div>
+                            <div class="stat-value" id="overdue-count">0</div>
+                            <div class="stat-label">Overdue</div>
+                        </div>
+                    </div>
+
+                    <!-- Upcoming Reminders -->
+                    <div class="upcoming-reminders">
+                        <div class="section-header">
+                            <h2 class="section-title">Upcoming Reminders</h2>
+                            <button class="btn btn-sm btn-outline-primary" id="view-all-btn">View All</button>
+                        </div>
+                        <div class="reminder-list" id="upcoming-list">
+                            <div class="empty-state">
+                                <i class="bi bi-calendar-x"></i>
+                                <h3>No upcoming reminders</h3>
+                                <p>Click the + button to add your first reminder</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Quick Add Button -->
+    <button class="quick-add-btn" id="quick-add-btn">
+        <i class="bi bi-plus"></i>
+    </button>
+
+    <!-- Notification Center -->
+    <div class="notification-center" id="notification-center">
+        <div class="notification-header">
+            <h3>Notifications</h3>
+            <button class="close-notifications" id="close-notifications">
+                <i class="bi bi-x"></i>
+            </button>
+        </div>
+        <div class="notification-list" id="notification-list">
+            <div class="empty-state">
+                <i class="bi bi-bell-slash"></i>
+                <h3>No notifications</h3>
+                <p>Your notifications will appear here</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Reminder Modal -->
+    <div class="modal fade" id="addReminderModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Reminder</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addReminderForm">
+                        <div class="mb-3">
+                            <label class="form-label">Title</label>
+                            <input type="text" class="form-control" id="reminderTitle" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Date</label>
+                            <input type="date" class="form-control" id="reminderDate" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Time</label>
+                            <input type="time" class="form-control" id="reminderTime" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" id="reminderCategory">
+                                <option value="work">Work</option>
+                                <option value="meeting">Meeting</option>
+                                <option value="deadline">Deadline</option>
+                                <option value="important">Important</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" id="reminderDescription" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Notify Before</label>
+                            <select class="form-select" id="notifyBefore">
+                                <option value="0">At time</option>
+                                <option value="5">5 minutes</option>
+                                <option value="10">10 minutes</option>
+                                <option value="15">15 minutes</option>
+                                <option value="30">30 minutes</option>
+                                <option value="60">1 hour</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Add Reminder</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Permission Modal -->
+    <div class="permission-modal" id="permissionModal" style="display: none;">
+        <div class="permission-content">
+            <div class="permission-icon">
+                <i class="bi bi-bell"></i>
+            </div>
+            <h2 class="permission-title">Enable Notifications</h2>
+            <p class="permission-desc">
+                Allow browser notifications to receive desktop alerts for your work reminders.
+                You'll never miss an important task again!
+            </p>
+            <button class="btn btn-primary" id="enableNotifications">Enable Notifications</button>
+            <button class="btn btn-outline-secondary ms-2" id="skipNotifications">Skip for now</button>
+        </div>
+    </div>
+
+    <!-- Desktop Notification Template -->
+    <div class="desktop-notification" id="desktopNotification">
+        <div class="notification-icon" id="notificationIcon">
+            <i class="bi bi-bell"></i>
+        </div>
+        <div class="notification-content">
+            <div class="notification-title" id="notificationTitle">Reminder</div>
+            <div class="notification-desc" id="notificationDesc">Time to work!</div>
+        </div>
+        <button class="notification-close" id="notificationClose">
+            <i class="bi bi-x"></i>
+        </button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // App State
+        const app = {
+            reminders: [],
+            notifications: [],
+            settings: {
+                notificationsEnabled: false,
+                soundEnabled: true,
+                desktopNotifications: true
+            },
+            currentPage: 'dashboard',
+            notificationIntervals: []
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFromLocalStorage();
+            initializeEventListeners();
+            checkNotificationPermission();
+            updateDashboard();
+            startNotificationChecker();
+            
+            // Set today's date as default
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('reminderDate').value = today;
+        });
+
+        // Load from LocalStorage
+        function loadFromLocalStorage() {
+            const reminders = localStorage.getItem('workReminders');
+            if (reminders) {
+                app.reminders = JSON.parse(reminders);
+            }
+            
+            const notifications = localStorage.getItem('workNotifications');
+            if (notifications) {
+                app.notifications = JSON.parse(notifications);
+            }
+            
+            const settings = localStorage.getItem('workSettings');
+            if (settings) {
+                app.settings = JSON.parse(settings);
+            }
+        }
+
+        // Save to LocalStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('workReminders', JSON.stringify(app.reminders));
+            localStorage.setItem('workNotifications', JSON.stringify(app.notifications));
+            localStorage.setItem('workSettings', JSON.stringify(app.settings));
+        }
+
+        // Initialize Event Listeners
+        function initializeEventListeners() {
+            // Mobile menu
+            document.getElementById('mobile-menu-btn').addEventListener('click', function() {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // Navigation
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const page = this.getAttribute('data-page');
+                    navigateToPage(page);
+                });
+            });
+
+            // Quick add button
+            document.getElementById('quick-add-btn').addEventListener('click', function() {
+                const modal = new bootstrap.Modal(document.getElementById('addReminderModal'));
+                modal.show();
+            });
+
+            // View all button
+            document.getElementById('view-all-btn').addEventListener('click', function() {
+                navigateToPage('reminders');
+            });
+
+            // Notification bell
+            document.getElementById('notification-bell').addEventListener('click', function() {
+                document.getElementById('notification-center').classList.add('open');
+                markNotificationsAsRead();
+            });
+
+            // Close notification center
+            document.getElementById('close-notifications').addEventListener('click', function() {
+                document.getElementById('notification-center').classList.remove('open');
+            });
+
+            // Add reminder form
+            document.getElementById('addReminderForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addReminder();
+            });
+
+            // Permission modal
+            document.getElementById('enableNotifications').addEventListener('click', function() {
+                requestNotificationPermission();
+            });
+
+            document.getElementById('skipNotifications').addEventListener('click', function() {
+                document.getElementById('permissionModal').style.display = 'none';
+            });
+
+            // Desktop notification close
+            document.getElementById('notificationClose').addEventListener('click', function() {
+                document.getElementById('desktopNotification').classList.remove('show');
+            });
+        }
+
+        // Check Notification Permission
+        function checkNotificationPermission() {
+            if ('Notification' in window) {
+                if (Notification.permission === 'default' && app.settings.desktopNotifications) {
+                    document.getElementById('permissionModal').style.display = 'flex';
+                } else if (Notification.permission === 'granted') {
+                    app.settings.notificationsEnabled = true;
+                }
+            }
+        }
+
+        // Request Notification Permission
+        function requestNotificationPermission() {
+            if ('Notification' in window) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        app.settings.notificationsEnabled = true;
+                        app.settings.desktopNotifications = true;
+                        saveToLocalStorage();
+                        showSuccessMessage('Notifications enabled successfully!');
+                    } else {
+                        app.settings.desktopNotifications = false;
+                        saveToLocalStorage();
+                    }
+                    document.getElementById('permissionModal').style.display = 'none';
+                });
+            }
+        }
+
+        // Navigate to Page
+        function navigateToPage(page) {
+            app.currentPage = page;
+            
+            // Update navigation
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-page') === page) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Close mobile menu
+            document.getElementById('sidebar').classList.remove('open');
+
+            // Update content based on page
+            if (page === 'reminders') {
+                showRemindersPage();
+            } else if (page === 'notifications') {
+                showNotificationsPage();
+            } else if (page === 'settings') {
+                showSettingsPage();
+            } else {
+                updateDashboard();
+            }
+        }
+
+        // Add Reminder
+        function addReminder() {
+            const title = document.getElementById('reminderTitle').value;
+            const date = document.getElementById('reminderDate').value;
+            const time = document.getElementById('reminderTime').value;
+            const category = document.getElementById('reminderCategory').value;
+            const description = document.getElementById('reminderDescription').value;
+            const notifyBefore = parseInt(document.getElementById('notifyBefore').value);
+
+            const reminder = {
+                id: Date.now().toString(),
+                title,
+                date,
+                time,
+                category,
+                description,
+                notifyBefore,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+
+            app.reminders.push(reminder);
+            saveToLocalStorage();
+
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addReminderModal'));
+            modal.hide();
+
+            // Reset form
+            document.getElementById('addReminderForm').reset();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('reminderDate').value = today;
+
+            // Update UI
+            updateDashboard();
+            updateReminderCount();
+
+            // Show success message
+            showSuccessMessage('Reminder added successfully!');
+
+            // Schedule notification
+            scheduleNotification(reminder);
+        }
+
+        // Schedule Notification
+        function scheduleNotification(reminder) {
+            const reminderDateTime = new Date(`${reminder.date} ${reminder.time}`);
+            const notificationTime = new Date(reminderDateTime.getTime() - (reminder.notifyBefore * 60000));
+            const now = new Date();
+
+            if (notificationTime > now) {
+                const timeUntilNotification = notificationTime - now;
+                
+                const timeoutId = setTimeout(() => {
+                    triggerNotification(reminder);
+                }, timeUntilNotification);
+                
+                app.notificationIntervals.push(timeoutId);
+            }
+        }
+
+        // Trigger Notification
+        function triggerNotification(reminder) {
+            // Add to notification list
+            const notification = {
+                id: Date.now().toString(),
+                reminderId: reminder.id,
+                title: reminder.title,
+                message: `It's time for: ${reminder.title}`,
+                category: reminder.category,
+                time: new Date().toISOString(),
+                read: false
+            };
+
+            app.notifications.unshift(notification);
+            saveToLocalStorage();
+
+            // Show desktop notification
+            showDesktopNotification(reminder);
+
+            // Update UI
+            updateNotificationBadge();
+            updateNotificationList();
+
+            // Play sound
+            if (app.settings.soundEnabled) {
+                playNotificationSound();
+            }
+        }
+
+        // Show Desktop Notification
+        function showDesktopNotification(reminder) {
+            // Browser notification
+            if (app.settings.desktopNotifications && 'Notification' in window && Notification.permission === 'granted') {
+                const browserNotification = new Notification('Work Reminder', {
+                    body: reminder.title,
+                    icon: `https://picsum.photos/seed/${reminder.id}/100/100.jpg`,
+                    tag: reminder.id,
+                    requireInteraction: true
+                });
+
+                browserNotification.onclick = function() {
+                    window.focus();
+                    browserNotification.close();
+                };
+
+                // Auto close after 10 seconds
+                setTimeout(() => {
+                    browserNotification.close();
+                }, 10000);
+            }
+
+            // In-app notification
+            const notificationElement = document.getElementById('desktopNotification');
+            const iconElement = document.getElementById('notificationIcon');
+            const titleElement = document.getElementById('notificationTitle');
+            const descElement = document.getElementById('notificationDesc');
+
+            // Set category icon
+            iconElement.className = `notification-icon ${reminder.category}`;
+            const icons = {
+                work: 'bi-briefcase',
+                meeting: 'bi-people',
+                deadline: 'bi-calendar-x',
+                important: 'bi-exclamation-circle'
+            };
+            iconElement.innerHTML = `<i class="bi ${icons[reminder.category] || 'bi-bell'}"></i>`;
+
+            // Set content
+            titleElement.textContent = reminder.title;
+            descElement.textContent = `Scheduled for ${formatTime(reminder.time)}`;
+
+            // Show notification
+            notificationElement.classList.add('show');
+
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                notificationElement.classList.remove('show');
+            }, 5000);
+        }
+
+        // Play Notification Sound
+        function playNotificationSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Start Notification Checker
+        function startNotificationChecker() {
+            // Check every minute
+            setInterval(() => {
+                checkPendingNotifications();
+            }, 60000);
+
+            // Check immediately
+            checkPendingNotifications();
+        }
+
+        // Check Pending Notifications
+        function checkPendingNotifications() {
+            const now = new Date();
+            
+            app.reminders.forEach(reminder => {
+                if (reminder.completed) return;
+
+                const reminderDateTime = new Date(`${reminder.date} ${reminder.time}`);
+                const notificationTime = new Date(reminderDateTime.getTime() - (reminder.notifyBefore * 60000));
+
+                // Check if it's time to notify
+                if (notificationTime <= now && reminderDateTime > now) {
+                    // Check if already notified
+                    const alreadyNotified = app.notifications.some(n => 
+                        n.reminderId === reminder.id && 
+                        new Date(n.time).toDateString() === now.toDateString()
+                    );
+
+                    if (!alreadyNotified) {
+                        triggerNotification(reminder);
+                    }
+                }
+            });
+        }
+
+        // Update Dashboard
+        function updateDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayReminders = app.reminders.filter(r => r.date === today);
+            const completedReminders = app.reminders.filter(r => r.completed);
+            const pendingReminders = app.reminders.filter(r => !r.completed);
+            
+            // Check overdue
+            const now = new Date();
+            const overdueReminders = app.reminders.filter(r => {
+                if (r.completed) return false;
+                const reminderDateTime = new Date(`${r.date} ${r.time}`);
+                return reminderDateTime < now;
+            });
+
+            // Update stats
+            document.getElementById('today-count').textContent = todayReminders.length;
+            document.getElementById('completed-count').textContent = completedReminders.length;
+            document.getElementById('pending-count').textContent = pendingReminders.length;
+            document.getElementById('overdue-count').textContent = overdueReminders.length;
+
+            // Update upcoming reminders
+            updateUpcomingReminders();
+        }
+
+        // Update Upcoming Reminders
+        function updateUpcomingReminders() {
+            const container = document.getElementById('upcoming-list');
+            const now = new Date();
+            
+            // Get upcoming reminders (next 24 hours)
+            const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            const upcoming = app.reminders
+                .filter(r => {
+                    if (r.completed) return false;
+                    const reminderDateTime = new Date(`${r.date} ${r.time}`);
+                    return reminderDateTime >= now && reminderDateTime <= tomorrow;
+                })
+                .sort((a, b) => {
+                    const dateA = new Date(`${a.date} ${a.time}`);
+                    const dateB = new Date(`${b.date} ${b.time}`);
+                    return dateA - dateB;
+                });
+
+            if (upcoming.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-calendar-x"></i>
+                        <h3>No upcoming reminders</h3>
+                        <p>Click the + button to add a new reminder</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = upcoming.map(reminder => `
+                <div class="reminder-item" onclick="markComplete('${reminder.id}')">
+                    <div class="reminder-time">${formatTime(reminder.time)}</div>
+                    <div class="reminder-content">
+                        <div class="reminder-title">${reminder.title}</div>
+                        <div class="reminder-meta">
+                            <span class="reminder-category category-${reminder.category}">${reminder.category}</span>
+                            <span>${getRelativeTime(reminder.date, reminder.time)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Mark Reminder as Complete
+        function markComplete(id) {
+            const reminder = app.reminders.find(r => r.id === id);
+            if (reminder) {
+                reminder.completed = !reminder.completed;
+                saveToLocalStorage();
+                updateDashboard();
+                updateReminderCount();
+                
+                if (reminder.completed) {
+                    showSuccessMessage('Reminder marked as complete!');
+                }
+            }
+        }
+
+        // Update Reminder Count
+        function updateReminderCount() {
+            const pendingCount = app.reminders.filter(r => !r.completed).length;
+            document.getElementById('reminder-count').textContent = pendingCount;
+            
+            if (pendingCount > 0) {
+                document.getElementById('reminder-count').style.display = 'flex';
+            } else {
+                document.getElementById('reminder-count').style.display = 'none';
+            }
+        }
+
+        // Update Notification Badge
+        function updateNotificationBadge() {
+            const unreadCount = app.notifications.filter(n => !n.read).length;
+            
+            if (unreadCount > 0) {
+                document.getElementById('notification-dot').style.display = 'block';
+            } else {
+                document.getElementById('notification-dot').style.display = 'none';
+            }
+        }
+
+        // Update Notification List
+        function updateNotificationList() {
+            const container = document.getElementById('notification-list');
+            
+            if (app.notifications.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-bell-slash"></i>
+                        <h3>No notifications</h3>
+                        <p>Your notifications will appear here</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = app.notifications.map(notification => `
+                <div class="notification-item ${!notification.read ? 'unread' : ''}">
+                    <div class="notification-time">${formatDateTime(notification.time)}</div>
+                    <div class="notification-message">${notification.title}</div>
+                    <div class="notification-details">${notification.message}</div>
+                </div>
+            `).join('');
+        }
+
+        // Mark Notifications as Read
+        function markNotificationsAsRead() {
+            app.notifications.forEach(n => n.read = true);
+            saveToLocalStorage();
+            updateNotificationBadge();
+        }
+
+        // Show Reminders Page
+        function showRemindersPage() {
+            const contentArea = document.querySelector('.content-area');
+            contentArea.innerHTML = `
+                <div class="dashboard-header">
+                    <h1>All Reminders</h1>
+                    <p>Manage all your work reminders</p>
+                </div>
+                <div class="upcoming-reminders">
+                    <div class="reminder-list" id="all-reminders-list">
+                        ${renderAllReminders()}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render All Reminders
+        function renderAllReminders() {
+            if (app.reminders.length === 0) {
+                return `
+                    <div class="empty-state">
+                        <i class="bi bi-calendar-x"></i>
+                        <h3>No reminders yet</h3>
+                        <p>Click the + button to add your first reminder</p>
+                    </div>
+                `;
+            }
+
+            const sorted = [...app.reminders].sort((a, b) => {
+                const dateA = new Date(`${a.date} ${a.time}`);
+                const dateB = new Date(`${b.date} ${b.time}`);
+                return dateA - dateB;
+            });
+
+            return sorted.map(reminder => `
+                <div class="reminder-item ${reminder.completed ? 'completed' : ''}" style="opacity: ${reminder.completed ? '0.6' : '1'}">
+                    <div class="reminder-time">${formatTime(reminder.time)}</div>
+                    <div class="reminder-content">
+                        <div class="reminder-title">${reminder.title}</div>
+                        <div class="reminder-meta">
+                            <span class="reminder-category category-${reminder.category}">${reminder.category}</span>
+                            <span>${formatDate(reminder.date)}</span>
+                            ${reminder.completed ? '<span class="badge bg-success ms-2">Completed</span>' : ''}
+                        </div>
+                        ${reminder.description ? `<div class="mt-2 text-muted">${reminder.description}</div>` : ''}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-primary" onclick="markComplete('${reminder.id}')">
+                            <i class="bi ${reminder.completed ? 'bi-arrow-counterclockwise' : 'bi-check'}"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteReminder('${reminder.id}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Delete Reminder
+        function deleteReminder(id) {
+            if (confirm('Are you sure you want to delete this reminder?')) {
+                app.reminders = app.reminders.filter(r => r.id !== id);
+                saveToLocalStorage();
+                updateDashboard();
+                updateReminderCount();
+                
+                if (app.currentPage === 'reminders') {
+                    showRemindersPage();
+                }
+                
+                showSuccessMessage('Reminder deleted successfully!');
+            }
+        }
+
+        // Show Notifications Page
+        function showNotificationsPage() {
+            const contentArea = document.querySelector('.content-area');
+            contentArea.innerHTML = `
+                <div class="dashboard-header">
+                    <h1>Notifications</h1>
+                    <p>View your notification history</p>
+                </div>
+                <div class="upcoming-reminders">
+                    <div class="reminder-list" id="history-notifications">
+                        ${renderNotificationHistory()}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render Notification History
+        function renderNotificationHistory() {
+            if (app.notifications.length === 0) {
+                return `
+                    <div class="empty-state">
+                        <i class="bi bi-bell-slash"></i>
+                        <h3>No notifications yet</h3>
+                        <p>Your notification history will appear here</p>
+                    </div>
+                `;
+            }
+
+            return app.notifications.map(notification => `
+                <div class="notification-item ${!notification.read ? 'unread' : ''}">
+                    <div class="notification-time">${formatDateTime(notification.time)}</div>
+                    <div class="notification-message">${notification.title}</div>
+                    <div class="notification-details">${notification.message}</div>
+                </div>
+            `).join('');
+        }
+
+        // Show Settings Page
+        function showSettingsPage() {
+            const contentArea = document.querySelector('.content-area');
+            contentArea.innerHTML = `
+                <div class="dashboard-header">
+                    <h1>Settings</h1>
+                    <p>Customize your reminder preferences</p>
+                </div>
+                <div class="upcoming-reminders">
+                    <form id="settingsForm">
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="desktopNotifications" ${app.settings.desktopNotifications ? 'checked' : ''}>
+                                <label class="form-check-label" for="desktopNotifications">
+                                    Enable Desktop Notifications
+                                </label>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="soundEnabled" ${app.settings.soundEnabled ? 'checked' : ''}>
+                                <label class="form-check-label" for="soundEnabled">
+                                    Enable Sound Alerts
+                                </label>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Default Notify Before</label>
+                            <select class="form-select" id="defaultNotifyBefore">
+                                <option value="0">At time</option>
+                                <option value="5">5 minutes</option>
+                                <option value="10">10 minutes</option>
+                                <option value="15">15 minutes</option>
+                                <option value="30">30 minutes</option>
+                                <option value="60">1 hour</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Settings</button>
+                        <button type="button" class="btn btn-outline-danger ms-2" onclick="clearAllData()">Clear All Data</button>
+                    </form>
+                </div>
+            `;
+
+            // Add form submit handler
+            document.getElementById('settingsForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveSettings();
+            });
+        }
+
+        // Save Settings
+        function saveSettings() {
+            app.settings.desktopNotifications = document.getElementById('desktopNotifications').checked;
+            app.settings.soundEnabled = document.getElementById('soundEnabled').checked;
+            
+            saveToLocalStorage();
+            showSuccessMessage('Settings saved successfully!');
+        }
+
+        // Clear All Data
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all data? This action cannot be undone.')) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // Show Success Message
+        function showSuccessMessage(message) {
+            const notification = document.createElement('div');
+            notification.className = 'desktop-notification show';
+            notification.innerHTML = `
+                <div class="notification-icon" style="background: rgba(40, 167, 69, 0.1); color: var(--success-color);">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div class="notification-content">
+                    <div class="notification-title">Success</div>
+                    <div class="notification-desc">${message}</div>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Utility Functions
+        function formatTime(time) {
+            const [hours, minutes] = time.split(':');
+            const hour = parseInt(hours);
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            const displayHour = hour % 12 || 12;
+            return `${displayHour}:${minutes} ${ampm}`;
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const options = { month: 'short', day: 'numeric', year: 'numeric' };
+            return date.toLocaleDateString('en-US', options);
+        }
+
+        function formatDateTime(dateTimeString) {
+            const date = new Date(dateTimeString);
+            const options = { 
+                month: 'short', 
+                day: 'numeric', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            return date.toLocaleDateString('en-US', options);
+        }
+
+        function getRelativeTime(date, time) {
+            const now = new Date();
+            const reminderDateTime = new Date(`${date} ${time}`);
+            const diff = reminderDateTime - now;
+            
+            if (diff < 0) return 'Overdue';
+            
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            
+            if (hours === 0 && minutes === 0) return 'Now';
+            if (hours === 0) return `In ${minutes} minute${minutes > 1 ? 's' : ''}`;
+            if (hours < 24) return `In ${hours} hour${hours > 1 ? 's' : ''}`;
+            
+            const days = Math.floor(hours / 24);
+            return `In ${days} day${days > 1 ? 's' : ''}`;
+        }
+    </script>
+</body>
+</html>
